@@ -6,43 +6,146 @@ AI Form Checker
 [![MediaPipe](https://img.shields.io/badge/MediaPipe-0097A7?style=for-the-badge&logo=google&logoColor=white)](https://ai.google.dev/edge/mediapipe/solutions/guide)
 [![NumPy](https://img.shields.io/badge/NumPy-013243?style=for-the-badge&logo=numpy&logoColor=white)](https://numpy.org/)
 [![Scikit-learn](https://img.shields.io/badge/Scikit--learn-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
 
 # Our Goal
 
-Help people check their exercise form from their device's camera. We extract body pose landmarks with MediaPipe, then train a classifier on those joint positions to tell good form from bad. The web app lets users pick an exercise, run a camera session, and keep a history of their workouts.
+Help people check their exercise form from their device's camera. We extract body pose landmarks with MediaPipe, then train a classifier on those joint positions to tell good form from bad. The web app lets users pick an exercise, check a photo of their squat, run a camera session, and keep a history of their workouts.
+
+# How It Fits Together
+
+```
+Browser ──► Next.js web app (formcheck-web/, port 3000) ──► Supabase (accounts, workouts, emails)
+                    │
+                    └── squat photo ──► Python model server (api.py, port 8000)
+                                          MediaPipe → features → trained classifier
+                                          ◄── feedback text, e.g. "Good squat! Your form looks correct."
+```
+
+The web app and the model server are two separate programs. Run both to use the photo check.
 
 # Project Structure
 
 | Path | What it is |
 | --- | --- |
-| [formcheck-web/](formcheck-web/) | Next.js web app: sign-in, exercise guides, camera sessions, exercise logging, settings |
-| [ml_algo_.ipynb](ml_algo_.ipynb) | Notebook for the ML: loads datasets, MediaPipe pose detection, trains a scikit-learn classifier |
-| [supabase/](supabase/) | Database migrations (the `workouts` table with row-level security) and auth email templates |
-| [.env.local.example](.env.local.example) | Template for environment variables |
+| [formcheck-web/](formcheck-web/) | Next.js web app: sign-in, exercise guides, photo check, camera sessions, workout history, settings |
+| [api.py](api.py) | FastAPI model server: `POST /upload` takes a photo and returns feedback text |
+| [run_on_upload.py](run_on_upload.py) | Runs one photo through MediaPipe and the trained classifier |
+| [ml_algo_code.py](ml_algo_code.py) | Training script: extracts landmarks from the dataset, builds features, trains and saves the model |
+| [ml_algo_.ipynb](ml_algo_.ipynb) | Notebook version of the ML work (exploration and charts) |
+| `models/` | `squat_classifier.joblib` (trained model) and `pose_landmarker_heavy.task` (MediaPipe, downloads itself) |
+| [requirements.txt](requirements.txt) | Python packages for the model server and training |
+| [supabase/](supabase/) | Database migration (the `workouts` table with row-level security) and auth email templates |
+| [.env.local.example](.env.local.example) | Template for the web app's environment variables |
 
 # Getting Started
 
-## Web app
+These steps were written on **Windows with WSL (Ubuntu)**. They also work on macOS and Linux; skip the WSL notes there.
 
-1. Create a [Supabase](https://supabase.com/) project, then run the SQL found in  [supabase/migrations/](supabase/migrations/) inside Supabase dashboard's SQL Editor.
-2. Copy [.env.local.example](.env.local.example) to `formcheck-web/.env.local` and fill it in:
-   - `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: Supabase dashboard, under Connect
-3. Install and run:
+## What you need
+
+- **Node.js 20 or newer** (`node --version`)
+- **Python 3** with `venv` (`python3 --version`)
+- A **[Supabase](https://supabase.com/)** project
+- The trained model file **`models/squat_classifier.joblib`** (see [step 3](#3-ml-model-server))
+
+> **On WSL:** run every command inside the WSL (Ubuntu) terminal, not PowerShell, and keep the project in your Linux home folder (for example `~/vsc/CSCI-499-Capstone-Project`).
+
+## 1. Supabase
+
+1. Create a Supabase project.
+2. In the dashboard's **SQL Editor**, run [supabase/migrations/20261008000000_workouts.sql](supabase/migrations/20261008000000_workouts.sql).
+3. Under **Authentication**:
+   - **URL Configuration:** set **Site URL** to `http://localhost:3000` and add `http://localhost:3000/**` to **Redirect URLs**.
+   - **Sign In / Providers → Email:** turn on **Confirm email** (or turn it off while developing to skip confirmation emails).
+   - **Emails → Templates:** paste [confirm-signup.html](supabase/email-templates/confirm-signup.html) into **Confirm signup** and [reset-password.html](supabase/email-templates/reset-password.html) into **Reset Password**.
+   - **Emails → SMTP Settings** (optional but recommended): Supabase's built-in sender only allows a few emails per hour. We use a dedicated Gmail account with an App Password (`smtp.gmail.com`, port `587`).
+
+## 2. Environment variables
+
+Copy the template into the web app folder and fill it in:
+
+```bash
+cp .env.local.example formcheck-web/.env.local
+```
+
+| Variable | Where to find it |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase dashboard → **Connect** |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase dashboard → **Connect** |
+| `FASTAPI_URL` | `http://localhost:8000` (the model server from step 3). Leave it empty to run the photo check in **test mode**, which always answers "Good squat". |
+
+Never commit `.env.local`; it is ignored by Git. After changing it, restart the dev server.
+
+## 3. ML model server
+
+Ubuntu does not let `pip` install packages system-wide (you would see `error: externally-managed-environment`), so the project uses a **virtual environment** (`.venv`), a private Python folder for this project.
+
+**One-time setup** (from the repo root):
+
+```bash
+sudo apt update && sudo apt install -y python3-venv python3-full   # first time on this machine only
+python3 -m venv .venv
+source .venv/bin/activate          # your prompt now starts with (.venv)
+pip install -r requirements.txt
+```
+
+**Get the trained model:** place `squat_classifier.joblib` in a `models/` folder at the repo root (`models/squat_classifier.joblib`). Either get it from a teammate or train it yourself (see [Training the model](#training-the-model)). The MediaPipe file `models/pose_landmarker_heavy.task` downloads automatically the first time.
+
+**Start the server** (every time, in its own terminal):
+
+```bash
+cd ~/vsc/CSCI-499-Capstone-Project
+source .venv/bin/activate
+uvicorn api:app --port 8000
+```
+
+Leave this terminal open. Each photo can take a few seconds.
+
+## 4. Web app
+
+In a **second terminal**:
+
+```bash
+cd ~/vsc/CSCI-499-Capstone-Project/formcheck-web
+npm install
+npm run dev
+```
+
+Open **[http://localhost:3000](http://localhost:3000)**, sign up, then go to **Exercises → Squats → Start → Check a photo**. Upload a side-view photo taken at the bottom of your squat with your whole body in frame.
+
+> **On WSL:** use `http://localhost:3000`, **not** `http://127.0.0.1:3000`; WSL only forwards `localhost` to Windows. If the browser still can't connect, run `npm run dev:wsl` instead of `npm run dev`.
+
+# Training the model
+
+The dataset is not in the repo (it is too large and is ignored by Git).
+
+1. Put the dataset at `Datasets/Squat Dataset/Dataset/` with `train/` and `test/` folders, each containing `Bad back/`, `Bad heel/` and `Good/` subfolders. Folder names must match exactly, including capitalization, on Linux and WSL.
+2. With the virtual environment active, run:
 
    ```bash
-   cd formcheck-web
-   npm install
-   npm run dev
+   python ml_algo_code.py
    ```
 
-4. Open [http://localhost:3000](http://localhost:3000).
+   This extracts MediaPipe landmarks from every image, builds the features, trains the classifier and saves it to `models/squat_classifier.joblib`.
 
-## ML notebook
+# Troubleshooting
 
-1. 
+| Problem | Fix |
+| --- | --- |
+| `error: externally-managed-environment` when running `pip` | Use the virtual environment ([step 3](#3-ml-model-server)); run `source .venv/bin/activate` first |
+| `uvicorn: command not found` | The virtual environment isn't active: `source .venv/bin/activate` |
+| Photo check says **"(test mode)"** | `FASTAPI_URL` is missing from `formcheck-web/.env.local`, or the dev server wasn't restarted after adding it |
+| Photo check says **"Model server is not running"** | Start the model server in another terminal ([step 3](#3-ml-model-server)) |
+| `FileNotFoundError ... squat_classifier.joblib` in the model server | The trained model isn't in `models/` |
+| **"No person detected in the image"** | Use a side-view photo with your whole body (head to feet) in frame |
+| `Your project's URL and Key are required to create a Supabase client!` | Check `formcheck-web/.env.local`, then restart with `rm -rf .next && npm run dev` |
+| Browser shows **"Unable to connect"** on WSL | Use `http://localhost:3000`, or run `npm run dev:wsl` |
+| Sign-up or reset emails don't arrive | Check spam; Supabase's built-in sender is rate-limited, so set up custom SMTP ([step 1](#1-supabase)) |
+| `Module not found` after pulling | Run `npm install` in `formcheck-web/` (and `pip install -r requirements.txt` in the venv) |
 
 # License
 
