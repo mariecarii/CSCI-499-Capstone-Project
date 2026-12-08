@@ -84,12 +84,12 @@ Never commit `.env.local`; it is ignored by Git. After changing it, restart the 
 
 Ubuntu does not let `pip` install packages system-wide (you would see `error: externally-managed-environment`), so the project uses a **virtual environment** (`.venv`), a private Python folder for this project.
 
-**One-time setup** (from the repo root):
+**setup** (from the repo root):
 
 ```bash
-sudo apt update && sudo apt install -y python3-venv python3-full   # first time on this machine only
+sudo apt update && sudo apt install -y python3-venv python3-full
 python3 -m venv .venv
-source .venv/bin/activate          # your prompt now starts with (.venv)
+source .venv/bin/activate      
 pip install -r requirements.txt
 ```
 
@@ -125,8 +125,6 @@ Open **[http://localhost:3000](http://localhost:3000)**, sign up, then go to **E
 
 # Training the model
 
-You only need this to retrain. To just run the app, use the shared model file from [step 3](#3-ml-model-server).
-
 The dataset is not in the repo (it is too large and is ignored by Git). We use the **Squat Dataset** by Christopher Teng (Binus University): side-view squat photos labeled Good, Bad Back and Bad Heel. Download `Dataset.zip` (about 824 MB) from [Zenodo](https://zenodo.org/records/17558630). License: CC BY 4.0, cite as *Teng, Christopher. "Squat Dataset." Zenodo, 2025. DOI: 10.5281/zenodo.17558630*.
 
 1. Unzip it so the folders end up exactly here:
@@ -142,7 +140,7 @@ The dataset is not in the repo (it is too large and is ignored by Git). We use t
    ls "Datasets/Squat Dataset/Dataset/train" "Datasets/Squat Dataset/Dataset/test"
    ```
 
-2. Both `train/` and `test/` must list **`Bad back  Bad heel  Good`** (lowercase b and h). Linux treats `Bad Back` and `Bad back` as different folders, and `run_on_upload.py` only recognizes the lowercase names. Rename if needed:
+2. Both `train/` and `test/` must list **`Bad back  Bad heel  Good`** (lowercase b and h).
 
    ```bash
    cd "Datasets/Squat Dataset/Dataset"
@@ -159,25 +157,14 @@ The dataset is not in the repo (it is too large and is ignored by Git). We use t
    MPLBACKEND=Agg python ml_algo_code.py
    ```
 
-   `MPLBACKEND=Agg` stops it from trying to open chart windows (WSL can't show them). It runs MediaPipe on about 3,800 photos twice, so expect it to take a while. It ends with `Trained model saved to: .../models/squat_classifier.joblib`.
-
 # Troubleshooting
 
 | Problem | Fix |
 | --- | --- |
-| `error: externally-managed-environment` when running `pip` | Use the virtual environment ([step 3](#3-ml-model-server)); run `source .venv/bin/activate` first |
 | `uvicorn: command not found` | The virtual environment isn't active: `source .venv/bin/activate` |
 | Photo check says **"(test mode)"** | `FASTAPI_URL` is missing from `formcheck-web/.env.local`, or the dev server wasn't restarted after adding it |
-| Photo check says **"Model server is not running"** | Start the model server in another terminal ([step 3](#3-ml-model-server)) |
-| Photo check says **"Model server error (500)"** | Look at the model server's terminal. Usually `FileNotFoundError ... squat_classifier.joblib`: the trained model isn't in `models/` ([step 3](#3-ml-model-server)) |
-| `HTTP Error 403` or a download error on the first photo | The MediaPipe pose model couldn't download. Check your internet connection and try again |
 | **"No person detected in the image"** | Use a side-view photo with your whole body (head to feet) in frame |
 | `Your project's URL and Key are required to create a Supabase client!` | Check `formcheck-web/.env.local`, then restart with `rm -rf .next && npm run dev` |
 | Browser shows **"Unable to connect"** on WSL | Use `http://localhost:3000`, or run `npm run dev:wsl` |
-| Sign-up or reset emails don't arrive | Check spam; Supabase's built-in sender is rate-limited, so set up custom SMTP ([step 1](#1-supabase)) |
-| `Module not found` after pulling | Run `npm ci` in `formcheck-web/` (and `pip install -r requirements.txt` in the venv) |
-| `InconsistentVersionWarning` or an error loading the `.joblib` | Your scikit-learn version differs from the one the model was trained with. Reinstall with `pip install -r requirements.txt` (versions are pinned) |
-
-# License
 
 MIT. See [LICENSE](LICENSE).
