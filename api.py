@@ -1,42 +1,29 @@
 
 
-from fastapi import FastAPI, UploadFile, File, HTTPException
-from pathlib import Path
-import shutil
-import uuid
+from fastapi import FastAPI, UploadFile, File
+from fastapi.responses import PlainTextResponse
+import tempfile
 
-from ml_algo_code import run
+from run_on_upload import run
 
 app = FastAPI()
 
-UPLOAD_FOLDER = Path("uploads")
-UPLOAD_FOLDER.mkdir(exist_ok=True)
 
-
-@app.post("/upload")
+@app.post("/upload", response_class=PlainTextResponse)
 async def upload_photo(file: UploadFile = File(...)):
 
-    # Create a unique path for the uploaded photo
-    image_path = UPLOAD_FOLDER / f"{uuid.uuid4()}"
+    # Read the uploaded photo
+    image_data = await file.read()
 
-    try:
-        # Save the uploaded photo
-        with image_path.open("wb") as buffer:
-            shutil.copyfileobj(file.file, buffer)
+    # Create a temporary file for the photo
+    with tempfile.NamedTemporaryFile(suffix=".jpg") as temp_file:
+
+        # Write the photo to the temporary file
+        temp_file.write(image_data)
+        temp_file.flush()
 
         # Pass the photo to your run() function
-        feedback = run(str(image_path))
+        feedback = run(temp_file.name)
 
-        # Return the string from run()
-        return {"feedback": feedback}
-
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=str(e)
-        )
-
-    finally:
-        # Delete the uploaded photo
-        image_path.unlink(missing_ok=True)
-        await file.close()
+    # Return the feedback as plain text
+    return feedback
