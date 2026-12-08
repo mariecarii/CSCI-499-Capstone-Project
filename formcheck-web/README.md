@@ -8,7 +8,7 @@ The web app for the AI Form Checker. Built with [Next.js](https://nextjs.org) an
 3. Install and start the dev server:
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -27,8 +27,10 @@ Other scripts:
 | Path | What it holds |
 | --- | --- |
 | `app/` | Routes: `login`, `forgot-password`, `reset-password`, `update-password`, `auth`, and the signed-in area under `(app)/` (exercises, session, history, settings) |
-| `app/(app)/session/[slug]/` | Camera session page for one exercise |
-| `components/` | Shared React components |
+| `app/(app)/session/[slug]/` | Session page for one exercise (squats also has the photo check) |
+| `app/api/form-check-image/` | Receives an uploaded photo and forwards it to the model server (`FASTAPI_URL`) |
+| `components/` | Shared React components (`PhotoFormCheck`, `GuideModelSwitch`, `ConfirmButton`) |
 | `lib/exercises.ts` | The list of supported exercises (with links to MuscleWiki guides) |
+| `lib/guide-model.ts` | Male/female demo model setting for the MuscleWiki links |
 | `lib/supabase/` | Supabase client helpers |
 | `proxy.ts` | Refreshes the auth session on each request |

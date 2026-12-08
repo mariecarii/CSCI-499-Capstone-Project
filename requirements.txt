@@ -3,9 +3,9 @@
 fastapi
 uvicorn
 python-multipart
-mediapipe
+mediapipe==1.1.0      # same version the model was trained with
 opencv-python
-scikit-learn
+scikit-learn==1.9.1   # must match the version that saved squat_classifier.joblib
 pandas
 numpy
 joblib
