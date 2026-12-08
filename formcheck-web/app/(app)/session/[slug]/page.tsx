@@ -5,6 +5,7 @@ import { getExercise } from '@/lib/exercises'
 import { GUIDE_MODEL_COOKIE, guideUrlFor, parseGuideModel } from '@/lib/guide-model'
 import GuideModelSwitch from '@/components/GuideModelSwitch'
 import Camera from './Camera'
+import PhotoFormCheck from '@/components/PhotoFormCheck'
 
 // [slug] in the folder name means this page handles /session/anything.
 // The "anything" part arrives in params.slug.
@@ -32,6 +33,15 @@ export default async function SessionPage({ params }: { params: Promise<{ slug: 
           ))}
         </ul>
       </section>
+
+      {/* The squat model only knows squats, so only show the photo check there */}
+      {exercise.slug === 'squats' && (
+        <section>
+          <h2>Check a photo</h2>
+          <p>Upload a side-view photo taken at the bottom of your squat, with your whole body in frame.</p>
+          <PhotoFormCheck />
+        </section>
+      )}
 
       <section>
         <h2>Your set</h2>

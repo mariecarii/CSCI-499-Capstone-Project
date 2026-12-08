@@ -1,0 +1,13 @@
+# Python packages for the ML model server (api.py) and training (ml_algo_code.py)
+# Install:  pip install -r requirements.txt
+fastapi
+uvicorn
+python-multipart
+mediapipe
+opencv-python
+scikit-learn
+pandas
+numpy
+joblib
+matplotlib
+tqdm
