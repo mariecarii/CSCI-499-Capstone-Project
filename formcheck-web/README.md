@@ -27,7 +27,7 @@ Other scripts:
 | Path | What it holds |
 | --- | --- |
 | `app/` | Routes: `login`, `forgot-password`, `reset-password`, `update-password`, `auth`, and the signed-in area under `(app)/` (exercises, session, history, settings) |
-| `app/(app)/session/[slug]/` | Session page for one exercise (squats also has the photo check) |
+| `app/(app)/session/[slug]/` | Session page for one exercise (squats and push-ups also have the photo check) |
 | `app/api/form-check-image/` | Receives an uploaded photo and forwards it to the model server (`FASTAPI_URL`) |
 | `components/` | Shared React components (`PhotoFormCheck`, `GuideModelSwitch`, `ConfirmButton`) |
 | `lib/exercises.ts` | The list of supported exercises (with links to MuscleWiki guides) |
