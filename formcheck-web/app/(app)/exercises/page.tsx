@@ -17,6 +17,9 @@ export default async function ExercisesPage({
   const filter: Filter = FILTERS.includes(raw as Filter) ? (raw as Filter) : 'all'
 
   const list = filter === 'all' ? EXERCISES : EXERCISES.filter((e) => e.region === filter)
+  // photoCheck is only set when api.py has a model, so those are the ones you can start
+  const ready = list.filter((e) => e.photoCheck)
+  const comingSoon = list.filter((e) => !e.photoCheck)
 
   const model = parseGuideModel((await cookies()).get(GUIDE_MODEL_COOKIE)?.value)
 
@@ -37,19 +40,40 @@ export default async function ExercisesPage({
 
       <GuideModelSwitch current={model} />
 
-      {list.map((e) => (
-        <section key={e.slug}>
-          <h2>{e.name}</h2>
-          <p>{REGION_LABELS[e.region]}</p>
-          <p>{e.description}</p>
-          <p className="row">
-            <Link href={`/session/${e.slug}`}>Start</Link>
-            <a href={guideUrlFor(e.guideUrl, model)} target="_blank" rel="noopener noreferrer">
+      <div className="card-grid">
+        {ready.map((e) => (
+          <div key={e.slug} className="card">
+            <h2 className="card-title">{e.name}</h2>
+            <p className="card-meta">{REGION_LABELS[e.region]}</p>
+            {e.description && <p className="card-desc">{e.description}</p>}
+            <a href={guideUrlFor(e.guideUrl, model)} target="_blank" rel="noopener noreferrer" className="card-meta">
               How to (MuscleWiki)
             </a>
-          </p>
-        </section>
-      ))}
+            {/* Small arrow in the corner opens this exercise's page */}
+            <Link href={`/session/${e.slug}`} className="card-arrow" aria-label={`Start ${e.name}`}>
+              ➤
+            </Link>
+          </div>
+        ))}
+      </div>
+
+      {/* Exercises without a model yet: listed, but can't be started */}
+      {comingSoon.length > 0 && (
+        <>
+          <h2>Coming soon</h2>
+          <div className="card-grid">
+            {comingSoon.map((e) => (
+              <div key={e.slug} className="card card-soon">
+                <h2 className="card-title">{e.name}</h2>
+                <p className="card-meta">{REGION_LABELS[e.region]}</p>
+                <a href={guideUrlFor(e.guideUrl, model)} target="_blank" rel="noopener noreferrer" className="card-meta">
+                  How to (MuscleWiki)
+                </a>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
     </>
   )
 }

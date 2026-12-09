@@ -7,6 +7,8 @@ type Workout = {
   exercise: string
   reps: number
   duration_seconds: number
+  good_reps: number
+  bad_reps: number
   created_at: string
 }
 
@@ -26,7 +28,7 @@ export default async function HistoryPage({
   // No .eq('user_id', ...) needed: Row Level Security only returns this user's rows
   const { data, error } = await supabase
     .from('workouts')
-    .select('id, exercise, reps, duration_seconds, created_at')
+    .select('id, exercise, reps, duration_seconds, good_reps, bad_reps, created_at')
     .order('created_at', { ascending })
 
   if (error) return <p>Could not load history: {error.message}</p>
@@ -71,6 +73,8 @@ export default async function HistoryPage({
                   minute: '2-digit',
                 })}{' '}
                 · {exerciseName(w.exercise)} · {w.reps} reps · {w.duration_seconds}s
+                {/* Only workouts with graded snapshots have good/bad counts */}
+                {w.good_reps + w.bad_reps > 0 && ` · ${w.good_reps} good · ${w.bad_reps} bad`}
               </li>
             ))}
           </ul>

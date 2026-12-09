@@ -34,9 +34,10 @@ body {
   flex-wrap: wrap;
 }
 
-/* Top navigation bar */
+/* Top navigation bar; wraps onto two lines on narrow screens */
 .nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 16px;
   align-items: center;
   padding: 12px 16px;
@@ -60,6 +61,290 @@ video {
   max-width: 640px;
 }
 
-video.mirror{
-  transform: scaleX(-1);
+/* Dark mode: toggled by components/DarkModeToggle.tsx adding "dark" to <html> */
+html.dark body {
+  background: #000;
+  color: #fff;
+}
+html.dark a {
+  color: #fff;
+}
+
+/* Dark mode button, fixed to the bottom right of every page */
+.dark-toggle {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+}
+
+/* Exercise cards, laid out in a grid */
+.card-grid {
+  margin-top: 24px; /* space below the Demo Model switch */
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid rgba(128, 128, 128, 0.4); /* grey works in light and dark mode */
+  border-radius: 8px;
+}
+/* Not ready yet: faded and dashed */
+.card-soon {
+  opacity: 0.6;
+  border-style: dashed;
+}
+.card-arrow {
+  align-self: flex-end; /* bottom right of the box */
+  margin-top: auto;
+  font-size: 1.4rem;
+  line-height: 1;
+  color: inherit;
+  text-decoration: none;
+}
+.card-arrow:hover {
+  opacity: 0.6;
+}
+.card-title {
+  font-size: 1rem;
+  margin: 0;
+}
+.card-meta {
+  font-size: 0.85rem;
+  margin: 0;
+}
+/* Cut long descriptions off after 2 lines */
+.card-desc {
+  font-size: 0.85rem;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Box the camera feed lives in; keeps its size whether the camera is on or off */
+.camera-box {
+  position: relative; /* lets the countdown sit on top of the video */
+  width: 100%;
+  max-width: 640px;
+  aspect-ratio: 4 / 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(128, 128, 128, 0.2);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* Section that opens and closes when its title is clicked */
+.dropdown {
+  margin-bottom: 32px;
+}
+.dropdown summary {
+  cursor: pointer;
+  font-size: 1.25rem;
+  font-weight: bold;
+  padding: 8px 0; /* bigger tap target on phones */
+}
+/* Settings button above the camera, on the right */
+.camera-top {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* What you see: the rotated, mirrored camera frame with the skeleton, scaled to fit the box */
+.camera-view {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* The raw video still has to play (the canvas copies from it), but it isn't shown.
+   Kept on the page instead of display: none, since some phones stop updating hidden videos. */
+.camera-source {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Big countdown number over the camera feed before an auto snapshot */
+.countdown {
+  position: absolute;
+  font-size: 6rem;
+  font-weight: bold;
+  color: #fff;
+  text-shadow: 0 0 12px #000;
+}
+
+/* Camera on the left, rep log on the right; stacks on narrow screens */
+.camera-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(180px, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 600px) {
+  .camera-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Graded reps, scrolls instead of growing past the camera's height */
+.rep-log {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 480px;
+  overflow-y: auto;
+}
+.rep-log h3 {
+  margin: 0;
+}
+.rep-entry {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+/* Line between reps (not above the first one) */
+.rep-entry + .rep-entry {
+  padding-top: 8px;
+  border-top: 1px solid rgba(128, 128, 128, 0.4);
+}
+.rep-thumb {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: zoom-in;
+  flex-shrink: 0;
+}
+.rep-entry img {
+  width: 64px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+/* Pop-up windows (settings, enlarged rep snapshot) */
+.modal {
+  max-width: min(90vw, 900px);
+  padding: 16px;
+  border: none;
+  border-radius: 8px;
+}
+.modal::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+.modal h3 {
+  margin-top: 0;
+}
+.snapshot-modal img {
+  max-width: 100%;
+  max-height: 70vh;
+  object-fit: contain;
+}
+.snapshot-modal p {
+  margin: 0;
+}
+html.dark .modal {
+  background: #000;
+  color: #fff;
+}
+/* In dark mode the black pop-up would vanish against a dark backdrop, so brighten the page behind it instead */
+html.dark .modal::backdrop {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* Lets the feedback text take the middle and pushes the delete button to the right */
+.rep-text {
+  flex: 1;
+  min-width: 0;
+}
+/* Red circle with a white ✕ */
+.rep-delete {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  flex-shrink: 0;
+  align-self: center; /* vertically centered in the rep row */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: #dc2626;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+.rep-delete:hover {
+  background: #b91c1c;
+}
+
+/* Timer (top left) and status (bottom) shown on top of the camera feed */
+.camera-timer,
+.camera-status {
+  position: absolute;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.9rem;
+}
+.camera-timer {
+  top: 8px;
+  left: 8px;
+}
+.camera-status {
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+/* Start/stop and snapshot buttons: share the row and are big enough to tap */
+.camera-controls {
+  display: flex;
+  gap: 8px;
+}
+.camera-controls button {
+  flex: 1;
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+/* Phones */
+@media (max-width: 600px) {
+  .page {
+    padding: 12px;
+  }
+  .nav {
+    gap: 12px;
+    padding: 8px 12px;
+  }
+  h1 {
+    font-size: 1.5rem;
+    margin: 8px 0;
+  }
+  /* Phone cameras are usually held upright, so give the feed a tall box that still fits on screen */
+  .camera-box {
+    aspect-ratio: 3 / 4;
+    max-height: 65vh;
+  }
+  /* The log sits under the camera, so let it grow with the page instead of scrolling on its own */
+  .rep-log {
+    max-height: none;
+  }
+  /* Room at the bottom so the dark mode button doesn't cover the last thing on the page */
+  body {
+    padding-bottom: 56px;
+  }
 }

@@ -10,6 +10,7 @@ export type Exercise = {
   cameraTip: string //tells where to stand for post detection
   formCues: string[] // what formcheck will check during the set
   guideUrl: string // MuscleWiki page that shows how to do the exercise
+  photoCheck?: string // only set when api.py has a model for it: what photo to upload
 }
 
 export const EXERCISES: Exercise[] = [
@@ -24,6 +25,7 @@ export const EXERCISES: Exercise[] = [
       'Keep heels flat on the floor'
     ],
     guideUrl: 'https://musclewiki.com/exercise/bodyweight-squat',
+    photoCheck: 'Upload a side-view photo taken at the bottom of your squat, with your whole body in frame.',
   },
 
   {
@@ -43,10 +45,14 @@ export const EXERCISES: Exercise[] = [
     slug: 'push-up',
     name: 'Push up',
     region: 'upper',
-    description: '',
-    cameraTip: '',
-    formCues: ['',''],
+    description: 'Start in a plank with your hands under your shoulders. Lower your chest until it is close to the floor, then push back up to straight arms.',
+    cameraTip: 'Set the camera to your side, low to the floor, with your head and feet in frame',
+    formCues: [
+      'Keep your body in a straight line: no sagging or raised hips',
+      'Lower your chest close to the floor'
+    ],
     guideUrl: 'https://musclewiki.com/exercise/push-up',
+    photoCheck: 'Upload a side-view photo taken at the bottom of your push-up, with your whole body in frame.',
   },
 
   {
